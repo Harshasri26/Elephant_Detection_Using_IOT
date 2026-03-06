@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Forest Surveillance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <header>
+        <h1>🌲 Forest Surveillance System</h1>
+        <p>AI Powered Elephant Detection</p>
+    </header>
+
+    <div class="upload-section">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="file" name="video" required>
+            <button type="submit">Upload & Detect</button>
+        </form>
+    </div>
+
+    {% if video_filename %}
+    <div class="video-section">
+        <h2>📹 Uploaded Video</h2>
+        <video width="500" controls>
+            <source src="{{ url_for('static', filename='uploads/' + video_filename) }}" type="video/mp4">
+        </video>
+    </div>
+    {% endif %}
+
+    {% if message %}
+    <div class="result-section">
+        <h2>Detection Result</h2>
+        <div class="result-box">
+            {{ message }}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
