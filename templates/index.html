@@ -2,36 +2,76 @@
 <html>
 <head>
     <title>Forest Surveillance Dashboard</title>
+
+    <!-- AUTO REFRESH (for PIR + status) -->
+    <meta http-equiv="refresh" content="2">
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+
 <body>
 
-<div class="dashboard">
+<div class="container">
 
+    <!-- HEADER -->
     <header>
         <h1>🌲 Forest Surveillance System</h1>
-        <p>AI Powered Elephant Detection</p>
+        <p>AI Powered Elephant Detection Dashboard</p>
     </header>
 
-    <div class="upload-section">
-        <form method="POST" enctype="multipart/form-data">
-            <input type="file" name="video" required>
-            <button type="submit">Upload & Detect</button>
-        </form>
+    <!-- GRID -->
+    <div class="grid">
+
+        <!-- UPLOAD -->
+        <div class="card">
+            <h2>📤 Upload Image / Video</h2>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="file" name="file" accept="image/*,video/*" required>
+                <button type="submit">Upload & Detect</button>
+            </form>
+        </div>
+
+        <!-- LIVE MONITORING -->
+        <div class="card">
+            <h2>🔴 Live Monitoring</h2>
+
+            <!-- STATUS -->
+            <div class="status-box">
+                {{ live_status }}
+            </div>
+
+            <!-- PIR VALUE -->
+            <div class="pir-box">
+                PIR Sensor Output: <b>{{ pir_value }}</b>
+            </div>
+
+            <!-- 🔥 LIVE CAMERA -->
+            <h3 style="margin-top:20px;">🎥 Live Camera Feed</h3>
+            <img src="{{ url_for('video_feed') }}" class="preview">
+
+            <!-- LAST CAPTURE -->
+            {% if live_image %}
+            <h3 style="margin-top:20px;">📸 Last Captured</h3>
+            <img class="preview" src="{{ url_for('static', filename='uploads/' + live_image) }}">
+            {% endif %}
+        </div>
+
     </div>
 
+    <!-- VIDEO OUTPUT -->
     {% if video_filename %}
-    <div class="video-section">
+    <div class="card full">
         <h2>📹 Uploaded Video</h2>
-        <video width="500" controls>
+        <video controls>
             <source src="{{ url_for('static', filename='uploads/' + video_filename) }}" type="video/mp4">
         </video>
     </div>
     {% endif %}
 
+    <!-- RESULT -->
     {% if message %}
-    <div class="result-section">
-        <h2>Detection Result</h2>
+    <div class="card full">
+        <h2>🧠 Detection Result</h2>
         <div class="result-box">
             {{ message }}
         </div>

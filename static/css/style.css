@@ -1,77 +1,143 @@
+/* Background */
 body {
     margin: 0;
     font-family: 'Segoe UI', sans-serif;
-    background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
     color: white;
 }
 
-.dashboard {
-    text-align: center;
+/* Container */
+.container {
     padding: 30px;
+    text-align: center;
 }
 
-header {
-    margin-bottom: 40px;
-}
-
+/* Header */
 header h1 {
-    font-size: 36px;
-    margin-bottom: 10px;
+    font-size: 38px;
     color: #00ff9d;
+    margin-bottom: 5px;
 }
 
 header p {
-    font-size: 18px;
-    color: #cccccc;
-}
-
-.upload-section {
+    color: #ccc;
     margin-bottom: 30px;
 }
 
-input[type="file"] {
-    padding: 8px;
-    background: #1e1e1e;
-    color: white;
-    border: 1px solid #00ff9d;
-    border-radius: 5px;
+/* Grid */
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
 }
 
-button {
+/* Cards */
+.card {
+    background: rgba(0,0,0,0.6);
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #00ff9d;
+    box-shadow: 0 0 20px rgba(0,255,157,0.3);
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+/* Full width card */
+.card.full {
+    margin-top: 25px;
+}
+
+/* Upload */
+.upload-form input {
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    background: #1e1e1e;
+    color: white;
+}
+
+.upload-form button {
     padding: 10px 20px;
     margin-left: 10px;
-    background-color: #00ff9d;
+    background: #00ff9d;
     border: none;
     border-radius: 5px;
     font-weight: bold;
     cursor: pointer;
 }
 
-button:hover {
-    background-color: #00cc7a;
+.upload-form button:hover {
+    background: #00cc7a;
 }
 
-.video-section {
-    margin-top: 30px;
+/* 🔥 PIR BOX */
+.pir-box {
+    margin-top: 15px;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid #00ff9d;
 }
 
-video {
-    border: 3px solid #00ff9d;
+/* 🔴 STATUS BOX */
+.status-box {
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 15px;
+    padding: 15px;
     border-radius: 10px;
-    box-shadow: 0 0 20px rgba(0,255,157,0.5);
+    background: rgba(0,0,0,0.7);
+    border: 1px solid #00ff9d;
 }
 
-.result-section {
-    margin-top: 30px;
+/* 🟢 Motion OFF */
+.status-box:contains("No Motion") {
+    border-color: #00ff9d;
 }
 
+/* 🔴 Motion ON */
+.status-box:contains("Motion") {
+    border-color: red;
+    box-shadow: 0 0 15px red;
+}
+
+/* Result */
 .result-box {
-    display: inline-block;
-    padding: 20px 40px;
     font-size: 24px;
     font-weight: bold;
+    padding: 20px;
     border-radius: 10px;
-    background-color: rgba(0,0,0,0.6);
+    background: rgba(0,0,0,0.7);
     border: 2px solid #00ff9d;
-    box-shadow: 0 0 20px rgba(0,255,157,0.6);
+}
+
+/* Video */
+video {
+    width: 60%;
+    margin-top: 15px;
+    border-radius: 10px;
+    border: 2px solid #00ff9d;
+}
+
+/* Image */
+.preview {
+    margin-top: 15px;
+    width: 80%;
+    border-radius: 10px;
+    border: 2px solid #00ff9d;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    video, .preview {
+        width: 100%;
+    }
 }
