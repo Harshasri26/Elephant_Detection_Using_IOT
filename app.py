@@ -1,107 +1,130 @@
-from flask import Flask, render_template, request
-from ultralytics import YOLO
 import os
+import time
+import threading
+import serial
 import cv2
 import requests
-from datetime import datetime
+from flask import Flask, render_template, request, Response
+from ultralytics import YOLO
 
 app = Flask(__name__)
-
-# Load YOLO model
-model = YOLO("yolov8n.pt")
 
 UPLOAD_FOLDER = "static/uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
+BOT_TOKEN = "8788809927:AAH59e7MOSjBugoCnV5R-ldBe2AQCGthLV8"
+CHAT_ID = "7693025521"
 
-# 🔔 TELEGRAM ALERT FUNCTION
-def send_alert(camera_name="Camera-1"):
-    bot_token = "8788809927:AAH59e7MOSjBugoCnV5R-ldBe2AQCGthLV8"
-    chat_id = "7693025521"   # Your chat ID
+def send_telegram(message):
+    try:
+        url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+        requests.post(url, data={"chat_id": CHAT_ID, "text": message})
+    except Exception as e:
+        print("Telegram Error:", e)
 
-    current_time = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
+model = YOLO("yolov8n.pt")
 
-    message = f"""
-🚨 WILDLIFE ALERT 🚨
+latest_image = None
+latest_status = "🟢 No Motion"
+pir_value = "0"
+try:
+    arduino = serial.Serial('COM9', 9600, timeout=1)
+    time.sleep(2)
+    print("✅ Arduino Connected")
+except Exception as e:
+    arduino = None
+    print("❌ Arduino Not Connected:", e)
+camera = cv2.VideoCapture(0)
+def generate_frames():
+    while True:
+        success, frame = camera.read()
+        if not success:
+            continue
 
-Elephant detected from {camera_name}
+        _, buffer = cv2.imencode('.jpg', frame)
+        frame_bytes = buffer.tobytes()
 
-Time: {current_time}
-Location: Forest Surveillance Zone
+        yield (b'--frame\r\n'
+               b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
 
-Immediate attention required!
-"""
+def detect_elephant_frame(frame):
+    results = model(frame)
 
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    for r in results:
+        for box in r.boxes:
+            label = model.names[int(box.cls[0])]
+            print("Detected:", label)
 
-    data = {
-        "chat_id": chat_id,
-        "text": message
-    }
+            if label == "elephant":
+                return True
+    return False
 
-    requests.post(url, data=data)
+def monitor_pir():
+    global latest_status, pir_value
 
+    print("🔥 PIR monitoring started...")
+
+    last_val = None
+
+    while True:
+        try:
+            if arduino and arduino.in_waiting > 0:
+
+                raw = arduino.readline()
+                print("RAW:", raw)   # DEBUG
+
+                val = raw.decode('utf-8', errors='ignore').strip()
+
+                if val not in ["0", "1"]:
+                    continue
+
+                pir_value = val
+
+                # print only when changed
+                if val != last_val:
+                    print("✅ PIR VALUE:", val)
+                    last_val = val
+
+                if val == "1":
+                    print("📸 Motion detected → Camera capturing...")
+                    latest_status = "📸 Capturing..."
+
+                    success, frame = camera.read()
+
+                    if success:
+                        detected = detect_elephant_frame(frame)
+
+                        if detected:
+                            print("🐘 Elephant detected!")
+                            latest_status = "🐘 Elephant Detected!"
+                            send_telegram("🚨 Elephant Detected! via PIR sensor")
+                        else:
+                            print("❌ No elephant")
+                            latest_status = "❌ No Elephant"
+
+                    time.sleep(2)
+
+                else:
+                    latest_status = "🟢 No Motion"
+
+        except Exception as e:
+            print("Error:", e)
+
+        time.sleep(0.2)
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    message = ""
-    video_filename = None
+    return render_template(
+        "index.html",
+        live_status=latest_status,
+        pir_value=pir_value
+    )
 
-    if request.method == "POST":
-        file = request.files["video"]
-
-        if file:
-            video_path = os.path.join(UPLOAD_FOLDER, file.filename)
-            file.save(video_path)
-            video_filename = file.filename
-
-            detected = detect_elephant(video_path)
-
-            if detected:
-                message = "✅ Elephant Detected!"
-                send_alert("Camera-1")  # 🔔 Send alert here
-            else:
-                message = "❌ Elephant Not Detected."
-
-    return render_template("index.html", message=message, video_filename=video_filename)
-
-
-def detect_elephant(video_path):
-    cap = cv2.VideoCapture(video_path)
-
-    frame_count = 0
-    max_frames = 15   # fast detection
-
-    while cap.isOpened() and frame_count < max_frames:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-
-        # Process every 3rd frame
-        if frame_count % 3 != 0:
-            continue
-
-        frame = cv2.resize(frame, (640, 480))
-
-        results = model(frame, imgsz=640, conf=0.5)
-
-        for r in results:
-            for box in r.boxes:
-                cls = int(box.cls[0])
-                cls_name = model.names[cls]
-                confidence = float(box.conf[0])
-
-                print("Detected:", cls_name, "Confidence:", confidence)
-
-                if cls_name == "elephant" and confidence > 0.5:
-                    cap.release()
-                    return True
-
-    cap.release()
-    return False
-
+@app.route('/video_feed')
+def video_feed():
+    return Response(generate_frames(),
+                    mimetype='multipart/x-mixed-replace; boundary=frame')
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    threading.Thread(target=monitor_pir, daemon=True).start()
+    app.run(debug=False)
